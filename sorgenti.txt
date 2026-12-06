@@ -1,0 +1,301 @@
+
+
+===== ./CreateProblemInstance.cpp =====
+#include "ProblemInstance.h"
+#include "VcpInstance.h"
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+
+ProblemInstance* CreateProblemInstance(int problem, const std::string &filename) {
+//Apertura del file
+    std::ifstream file(filename);
+    if(!file.is_open()) {
+        throw std::runtime_error("Errore: Impossibile aprire il file specificato");
+    }
+//Lettura della parola VERTEXES e del numero di vertici
+    std::string tag;
+    int numVertexes = 0;
+
+    if(!(file >> tag >> numVertexes) || tag != "VERTEXES") {
+        throw std::runtime_error("Errore: formato file non valido. Attesa intestazione \"VERTEXES\".");
+    }
+
+//Fabbricazione dell'oggetto corretto
+    ProblemInstance* instance = nullptr;
+
+//Selezione del problema e assegnazione della classe derivata corretta.
+    switch(problem) {
+        case 1:
+            instance = new VcpInstance(filename, numVertexes);
+            break;
+        default:
+            throw std::runtime_error("Errore: identificatore del problema non valido.");
+    }
+//Lettura delle adiacenze
+    if(!(file >> tag) || tag != "ADJACENCIES") {
+        delete instance;
+        throw std::runtime_error("Errore atteso blocco \"ADJACENCIES\".");
+    }
+    
+//Popolamento del grafo
+    for(int i = 1; i<= numVertexes; ++i) {
+        for(int j = i + 1; j <= numVertexes; ++j) {
+            int hasEdge = 0;
+            if(!(file >> hasEdge)) {
+                delete instance;
+                throw std::runtime_error("Errore nella lettura della matrice delle adiacenze.");
+            }
+            if(hasEdge == 1){
+                instance->addEdge(i, j);
+            }
+        }
+    }
+    file.close();
+    return instance;
+}
+
+
+===== ./ProblemInstance.h =====
+#ifndef PROBLEM_INSTANCE_H 
+#define PROBLEM_INSTANCE_H
+
+#include <string>
+#include <vector>
+
+//Classe base per rappresentare l'istanza generica di un problema
+class ProblemInstance {
+//loose coupling per l'accesso ai dati
+    private:
+        std::string name;                           //nome dell'istanza
+        int numVertexes;                            //numero di vertici n
+        std::vector<std::vector<bool>> adjMatrix;   //matrice di adiacenza
+    public:
+        //metodo di accesso ai dati da parte delle classi derivate
+        void addEdge(int u, int v) {
+        //boundary check
+            if (u >= 1 && u <= numVertexes && v>=1 && v<=numVertexes) {
+                adjMatrix[u][v] = true;
+                adjMatrix[v][u] = true;                 //grafo non orientato
+            }
+        }
+        //costruttore con constructor initializer list
+        ProblemInstance(const std::string& instanceName, int n)
+            : name(instanceName), numVertexes(n),
+              adjMatrix(n + 1, std::vector<bool>(n + 1, false)) {}
+
+        virtual ~ProblemInstance () = default;
+
+        //accesso ai dati in sola lettura
+        std::string getName() const { return name; }
+        int getNumVertexes() const { return numVertexes; }
+        
+        bool areAdjacent(int u, int v) const {
+            //boundary check
+            if (u >=1 && u <= numVertexes && v >= 1 && v <= numVertexes) {
+                return adjMatrix[u][v];
+            }
+        return false;
+        }
+};
+
+#endif
+
+
+===== ./ProblemSolution.h =====
+#ifndef PROBLEM_SOLUTION_H
+#define PROBLEM_SOLUTION_H
+
+#include <iostream>
+#include <string>
+#include <vector>
+
+class ProblemSolution {
+	private:
+		std::string problemName; 
+		std::string instanceName;
+		int numVertexes;
+		std::vector<int> colors;
+	public:
+//Costruttore
+	ProblemSolution(const std::string& probName, const std::string& instName, int n)
+		: problemName(probName), instanceName(instName), numVertexes(n), colors(n + 1, 0) {}
+//Distruttore
+	virtual ~ProblemSolution() = default;
+
+//Metodi di accesso
+	std::string getProblemName() const { return problemName; }
+	std::string getInstanceName() const { return instanceName; }
+	int getNumVertexes() const { return numVertexes; }
+	int getColor(int vertex) const { 
+		if(vertex >= 1 && vertex <= numVertexes) {
+			return colors[vertex];
+		}
+		return 0; //nessun colore assegnato o vertice non valido
+	}
+//Metodo per impostare il colore di un vertice
+	void setColor(int vertex, int color) {
+		if(vertex >=1 && vertex <= numVertexes) {
+			colors[vertex] = color;
+		}
+	}
+//Stampa
+	virtual std::ostream& print(std::ostream& os) const = 0;
+};
+//Override operatore << per integrare la soluzione nei cout
+inline std::ostream& operator<<(std::ostream& os, const ProblemSolution& sol) {
+	return sol.print(os);
+}
+
+#endif
+
+
+
+===== ./ProblemSolver.h =====
+#ifndef PROBLEM_SOLVER_H
+#define PROBLEM_SOLVER_H
+
+#include "ProblemInstance.h"
+#include "ProblemSolution.h"
+
+class ProblemSolver {
+	public:
+		//Distruttore
+		virtual ~ProblemSolver() = default;
+		//Metodo virtuale puro, ogni problema ha il suo specifico algoritmo
+		virtual ProblemSolution* solve(const ProblemInstance* instance) = 0;
+};
+
+#endif
+
+
+===== ./VcpInstance.h =====
+#ifndef VCP_INSTANCE_H 
+#define VCP_INSTANCE_H 
+#include "ProblemInstance.h" 
+class VcpInstance : public ProblemInstance { 
+	public: 
+//Costruttore
+		VcpInstance(const std::string& name, int n) : ProblemInstance(name, n) {} 
+// Metodo pubblico specifico per caricare gli archi durante il parsing del file 
+		void insertEdge(int u, int v) { 
+// Chiama la funzione protetta ereditata dal genitore 
+			addEdge(u, v); 
+		} 
+}; 
+#endif
+
+
+===== ./VcpSolution.h =====
+#ifndef VCP_SOLUTION_H
+#define VCP_SOLUTION_H
+
+#include "ProblemSolution.h"
+
+class VcpSolution : public ProblemSolution {
+	private :
+		int totalColorsUsed; //max colori utilizzati per raggiungere la soluzione
+//Costruttore derivato da ProblemSolution
+	public :
+		VcpSolution(const std::string& instName, int n, int colorsUsed = 0) : ProblemSolution("Vertex Coloring Problem", instName, n), totalColorsUsed(colorsUsed) {}
+		void setTotalColorsUsed(int count) {
+			totalColorsUsed = count;
+		}
+
+		int getTotalColorsUsed() const {
+			return totalColorsUsed;
+		}
+
+//Stampa effettiva della soluzione
+	std::ostream& print(std::ostream& os) const override {
+		os << "===============================================\n";
+		os << "Problema: " << getProblemName() << "\n";
+		os << "Istanza: " << getInstanceName() << "\n";
+		os << "Numero di vertici: " << getNumVertexes() << "\n";
+		os << "Colori utilizzati (Obiettivo): " << totalColorsUsed << "\n";
+		os << "-----------------------------------------------\n";
+		for(int v = 1; v <= getNumVertexes(); ++v) {
+			os << " Vertice " << v << " : Colore  " << getColor(v) << "\n";
+		}
+		os << "===============================================\n";
+		return os;
+	}
+};
+
+#endif
+
+
+===== ./VcpSolver.cpp =====
+#include "VcpSolver.h"
+#include <vector>
+#include <algorithm>
+#include <stdexcept>
+
+ProblemSolution* VcpSolver::solve(const ProblemInstance* instance) {
+//Controllo integrità puntatore
+	if(instance == nullptr) {
+		throw std::invalid_argument("Errore: puntatore all'istanza nullo.");
+	}	
+
+	int n = instance->getNumVertexes();
+
+//Creazione oggetto soluzione
+	VcpSolution* solution = new VcpSolution(instance->getName(), n);
+
+	if(n == 0) {
+		return solution;
+	}
+
+//Vettore booleano per tenere traccia dei colori proibiti per il vertice corrente
+	std::vector<bool> isColorForbidden(n + 1, false);
+
+	int maxColorUsed = 0;
+//Scorrimento del grafo da 1 a n
+	for(int u = 1; u <= n; ++u) {
+//Inizializziamo l'elenco dei colori proibiti per il vertice corrente
+		std::fill(isColorForbidden.begin(), isColorForbidden.end(), false);
+//Ispezioniamo tutti i vicini del vertice corrente
+		for(int v = 1; v <= n; ++v) {
+			if(u != v && instance->areAdjacent(u, v)){
+				int neighborColor = solution->getColor(v);
+//Se il vicino ha già ricevuto un colore valido, rendere colore proibito
+				if (neighborColor > 0 && neighborColor <= n) {
+					isColorForbidden[neighborColor] = true;
+				}	
+			}
+		}
+//Ricerca del primo colore disponibile
+		int assignedColor = 1;
+		while (assignedColor <=n && isColorForbidden[assignedColor]) {
+			assignedColor++;
+		}
+//Assegnamento del colore trovato
+		solution->setColor(u, assignedColor);
+//Aggiornamento del massimo dei colori assegnati
+		if (assignedColor > maxColorUsed) {
+			maxColorUsed = assignedColor;
+		}
+	}
+//Impostazione del valore massimo di colori usati
+	solution->setTotalColorsUsed(maxColorUsed);
+//Restituzione della soluzione
+	return solution;
+}
+
+
+===== ./VcpSolver.h =====
+#ifndef VCP_SOLVER_H
+#define VCP_SOLVER_H
+
+#include "ProblemSolver.h"
+#include "VcpSolution.h"
+
+class VcpSolver : public ProblemSolver {
+	public:
+		VcpSolver() = default;
+		virtual ~VcpSolver() = default;
+
+		ProblemSolution* solve(const ProblemInstance* instance) override;
+};
+
+#endif

@@ -25,7 +25,7 @@ ProblemSolution* VcpSolver::solve(const ProblemInstance* instance) {
 //Scorrimento del grafo da 1 a n
 	for(int u = 1; u <= n; ++u) {
 //Inizializziamo l'elenco dei colori proibiti per il vertice corrente
-		std::fill(isColorForbidden.begin(), isColorForbidden.end(), false)
+		std::fill(isColorForbidden.begin(), isColorForbidden.end(), false);
 //Ispezioniamo tutti i vicini del vertice corrente
 		for(int v = 1; v <= n; ++v) {
 			if(u != v && instance->areAdjacent(u, v)){

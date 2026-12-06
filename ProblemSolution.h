@@ -23,14 +23,14 @@ class ProblemSolution {
 	std::string getInstanceName() const { return instanceName; }
 	int getNumVertexes() const { return numVertexes; }
 	int getColor(int vertex) const { 
-		if(vertex >= 1 && vertex <= numVertex) {
+		if(vertex >= 1 && vertex <= numVertexes) {
 			return colors[vertex];
 		}
 		return 0; //nessun colore assegnato o vertice non valido
 	}
 //Metodo per impostare il colore di un vertice
 	void setColor(int vertex, int color) {
-		if(vertex >=1 && vertex <= numVertex) {
+		if(vertex >=1 && vertex <= numVertexes) {
 			colors[vertex] = color;
 		}
 	}

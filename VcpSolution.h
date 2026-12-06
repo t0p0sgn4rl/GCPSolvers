@@ -21,7 +21,7 @@ class VcpSolution : public ProblemSolution {
 	std::ostream& print(std::ostream& os) const override {
 		os << "===============================================\n";
 		os << "Problema: " << getProblemName() << "\n";
-		os << "Istanza: "; << getInstanceName() << "\n";
+		os << "Istanza: " << getInstanceName() << "\n";
 		os << "Numero di vertici: " << getNumVertexes() << "\n";
 		os << "Colori utilizzati (Obiettivo): " << totalColorsUsed << "\n";
 		os << "-----------------------------------------------\n";

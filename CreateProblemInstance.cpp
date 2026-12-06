@@ -22,7 +22,7 @@ ProblemInstance* CreateProblemInstance(int problem, const std::string &filename)
     ProblemInstance* instance = nullptr;
 
 //Selezione del problema e assegnazione della classe derivata corretta.
-    switch() {
+    switch(problem) {
         case 1:
             instance = new VcpInstance(filename, numVertexes);
             break;
@@ -44,10 +44,10 @@ ProblemInstance* CreateProblemInstance(int problem, const std::string &filename)
                 throw std::runtime_error("Errore nella lettura della matrice delle adiacenze.");
             }
             if(hasEdge == 1){
-                instance->addEdge(i, j)
+                instance->addEdge(i, j);
             }
         }
     }
-    file.close;
+    file.close();
     return instance;
 }
